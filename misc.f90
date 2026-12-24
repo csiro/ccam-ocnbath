@@ -69,17 +69,17 @@ Select Case(inunit)
   Case('minute')
     actunit='hour'
     If (inverse.EQ.1) Then
-      x=x*60.
-    Else
       x=x/60.
+    Else
+      x=x*60.
     End If
 
   Case('minutes')
     actunit='hour'
     If (inverse.EQ.1) Then
-      x=x*60.
-    Else
       x=x/60.
+    Else
+      x=x*60.
     End If
   
   Case('hour')
@@ -101,9 +101,9 @@ Select Case(inunit)
   Case('hPa')
     actunit='Pa'  
     If (inverse.EQ.1) Then
-      x=x*100.
-    Else
       x=x/100.
+    Else
+      x=x*100.
     End If
   
   Case('meters')
@@ -133,9 +133,9 @@ Select Case(inunit)
   Case('%')
     actunit='ratio'
     If (inverse.EQ.1) Then
-      x=x/100.
-    Else
       x=x*100.
+    Else
+      x=x/100.
     End If
 
   Case('ratio')
@@ -153,9 +153,9 @@ Select Case(inunit)
   Case('C')
     actunit='K'
     If (inverse.EQ.1) Then
-      x=x+273.16
-    Else
       x=x-273.16
+    Else
+      x=x+273.16
     End If
 
   Case('gpm')
@@ -165,25 +165,25 @@ Select Case(inunit)
   Case('m2/s2', 'm2 s-2')
     actunit='gpm'
     If (inverse.EQ.1) Then
-      x=x/0.98
+      x=x*0.980616
     Else
-      x=x*0.98
+      x=x/0.980616
     End If
 
   Case('kg/m^2/s', 'kg m-2 s-1')
     actunit='mm/hr'
     If (inverse.EQ.1) Then
-      x=x*3600.
-    Else
       x=x/3600.
+    Else
+      x=x*3600.
     End If
   
   Case('mm/day', 'mm day-1')
     actunit='mm/hr'
     If (inverse.EQ.1) Then
-      x=x/24.
-    Else
       x=x*24.
+    Else
+      x=x/24.
     End If
  
   Case('mm/hr', 'mm hr-1')
@@ -214,10 +214,10 @@ Select Case(inunit)
   
 End Select
 
-If (inverse.EQ.1) Then
+If (inverse==1) Then
   baseunit=actunit
 Else
-  If ((baseunit.NE.actunit).AND.(actunit.NE.'none')) Then
+  If ((baseunit/=actunit).AND.(actunit/='none')) Then
     Write(6,*) "ERROR: Mismatched units ",trim(baseunit)," and ",trim(actunit)
     call finishbanner
     Stop -1
