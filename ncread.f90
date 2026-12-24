@@ -1304,8 +1304,20 @@ if (ierr==0) then
   npos(2)=ecodim(2)
   npos(3)=1
   ierr=nf_inq_varid(ncid,'lsm',varid)
+  if ( ierr/=nf_noerr ) then
+    write(6,*) "ERROR: Cannot find lsm."
+    stop
+  end if
   ierr=nf_get_vara_real(ncid,varid,spos,npos,lsmsk)
+  if ( ierr/=nf_noerr ) then
+    write(6,*) "ERROR: Cannot read lsm."
+    stop
+  end if
   ierr=nf_close(ncid)
+  if ( ierr/=nf_noerr ) then
+    write(6,*) "ERROR: Cannot close NetCDF file."
+    stop
+  end if
 else
   ilout=Min(ecodim(1),30) ! To be compatiable with terread
 

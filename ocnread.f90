@@ -33,7 +33,7 @@ Integer, intent(in) :: sibsize,binlimit
 Integer, dimension(2), intent(in) :: sibdim
 Integer, dimension(sibdim(1),sibdim(2)) :: countn
 Integer, dimension(2) :: lldim,lldim_x,llstore,pxy
-Integer nscale,nscale_x,nface,subsec,mode,tmp
+Integer nscale,nscale_x,nface,subsec
 Integer i,j,k,lci,lcj,nx,ny,netcount
 Integer basesize,scalelimit,minscale
 Integer iadj,jadj
@@ -57,6 +57,7 @@ Real aglon,aglat,alci,alcj,serlon,serlat,slonn,slatx,elon,elat,tscale,baselon
 Real ipol,callon,callat,indexlon,indexlat
 Logical, intent(in) :: fastocn
 Logical, dimension(:,:), allocatable :: sermask
+logical, dimension(sibdim(1),sibdim(2)) :: passmask
 logical, dimension(sibdim(1),sibdim(2)) :: ctest
 logical, dimension(0:7) :: ncfile
 character(len=*), intent(in) :: bathdatafile, datatype
@@ -141,12 +142,14 @@ select case(datatype)
       ncfile(0) = .true.
       write(6,*) "Found netcdf version ",trim(bathdatafile)
       ierr = nf90_inq_varid(ncid(0),"bath",varid(0))
+      call check_err(ierr,"Cannot find bath")
     else  
       ierr = nf90_open(trim(bathdatafile),nf90_nowrite,ncid(0))
       if ( ierr==nf90_noerr ) then
         ncfile(0) = .true.
         write(6,*) "Found netcdf version ",trim(bathdatafile)
         ierr = nf90_inq_varid(ncid(0),"bath",varid(0))    
+        call check_err(ierr,"Cannot find bath")
       else
         ncfile(0) = .false.
         ! Must be compiled using 1 byte record lengths
@@ -157,8 +160,10 @@ select case(datatype)
     Write(6,*) 'Process GEBCO dataset'
     scalelimit=5
     ierr = nf90_open(trim(bathdatafile),nf90_nowrite,ncid(0))
+    call check_err(ierr,"Cannot open "//trim(bathdatafile))
     ncfile(0) = .true.
     ierr = nf90_inq_varid(ncid(0),"elevation",varid(0))    
+    call check_err(ierr,"Cannot find elevation")
   case('river')
     write(6,*) 'Process Hydrosheds dataset'
     scalelimit=10
@@ -169,12 +174,14 @@ select case(datatype)
           ncfile(idom) = .true.
           write(6,*) "Found netcdf version ",trim(domname(idom))
           ierr = nf90_inq_varid(ncid(idom),"riveracc",varid(idom))
+          call check_err(ierr,"Cannot find riveracc")
         else  
           ierr = nf90_open(trim(bathdatafile)//'/'//trim(domname(idom)),nf90_nowrite,ncid(idom))
           if ( ierr==nf90_noerr ) then
             ncfile(idom) = .true.
             write(6,*) "Found netcdf version ",trim(domname(idom))
             ierr = nf90_inq_varid(ncid(idom),"riveracc",varid(idom))    
+            call check_err(ierr,"Cannot find riveracc")
           else
             ncfile(idom) = .false.   
             ! Must be compiled using 1 byte record lengths
@@ -188,12 +195,14 @@ select case(datatype)
           ncfile(idom) = .true.
           write(6,*) "Found netcdf version ",trim(domname(idom))
           ierr = nf90_inq_varid(ncid(idom),"riveracc",varid(idom))
+          call check_err(ierr,"Cannot find riveracc")
         else  
           ierr = nf90_open(trim(domname(idom)),nf90_nowrite,ncid(idom))
           if ( ierr==nf90_noerr ) then
             ncfile(idom) = .true.
             write(6,*) "Found netcdf version ",trim(domname(idom))
             ierr = nf90_inq_varid(ncid(idom),"riveracc",varid(idom))    
+            call check_err(ierr,"Cannot find riveracc")
           else
             ncfile(idom) = .false.  
             Open(10+idom,FILE=trim(domname(idom)),access='direct',form='unformatted',recl=domsize(idom,1)*4, &
@@ -211,7 +220,7 @@ end select
 If (fastocn) then
 
   ! Step over scales
-  mode=0
+  !mode=0
   Do While (Any(countn.EQ.0).AND.(nscale.GT.scalelimit))
 
     latlon=(/ baselon, 90. /)
@@ -222,6 +231,7 @@ If (fastocn) then
     slatx=sll(2,2)
 
     minscale=nscale*binlimit
+    passmask = countn==0
 
     Write(6,*) 'Bin'
     Write(6,*) 'nscale       = ',nscale
@@ -229,31 +239,32 @@ If (fastocn) then
     Write(6,*) 'sll          = ',sll
     Write(6,*) 'llstore      = ',llstore
 
-    If (subsec.NE.0) then
+    If (subsec /= 0) then
 
       Do nx=1,subsec
         Do ny=1,subsec
 
           Write(6,*) 'nx,ny,subsec = ',nx,ny,subsec
       
-          lldim=llstore
+          lldim = llstore
           ! Determine top corner lat/lon
           Call latlonconvert(nscale,latlon,lldim,slonn,slatx,nx,ny)
       
           Write(6,*) 'orig latlon  = ',latlon
           Write(6,*) 'orig lldim   = ',lldim
 
-          ! Check if there are any points of interest on this tile
-          ctest = countn==0
-          Call searchdim(mode,sll,nscale,real(nscale),latlon,lldim,grid,ctest,rlld,sibdim)
-          Call scaleconvert(nscale,tmp,lldim,sll,sibsize)
-          mode=2
+          ! Do not reduce subsection tile size    
+      !    ! Check if there are any points of interest on this tile
+      !    ctest = countn==0
+      !    Call searchdim(mode,sll,nscale,real(nscale),latlon,lldim,grid,ctest,rlld,sibdim)
+      !    Call scaleconvert(nscale,tmp,lldim,sll,sibsize)
+      !    mode=2
       
           latlon(1)=sll(1,1)
           latlon(2)=sll(2,2)
 
-          Write(6,*) 'mod latlon   = ',latlon
-          Write(6,*) 'mod lldim    = ',lldim
+      !    Write(6,*) 'mod latlon   = ',latlon
+      !    Write(6,*) 'mod lldim    = ',lldim
 
           ! Bin
           If (All(lldim.GT.0)) then
@@ -278,7 +289,7 @@ If (fastocn) then
             end select
 
             Write(6,*) 'Start bin'
-            ctest = grid*10.>=real(minscale)
+            ctest = grid*10.>=real(minscale) .and. passmask
 !$OMP PARALLEL DO SCHEDULE(STATIC) DEFAULT(NONE) SHARED(lldim,latlon,nscale,sibdim,lcmap) &
 !$OMP   PRIVATE(j,aglat,i,aglon,alci,alcj,nface,lci,lcj)
             do j=1,lldim(2)
@@ -392,17 +403,18 @@ If (subsec.NE.0) then
       Write(6,*) 'orig latlon  = ',latlon
       Write(6,*) 'orig lldim   = ',lldim
 
-      ! Check if there are any points of interest on this tile
-      ctest = countn==0
-      Call searchdim(4,sll,nscale,0.,latlon,lldim,grid,ctest,rlld,sibdim)
-      Call scaleconvert(nscale,tmp,lldim,sll,sibsize)
-      If (Any(lldim(:).EQ.1)) lldim=0
+      ! Do not reduce subsection tile size  
+    !  ! Check if there are any points of interest on this tile
+    !  ctest = countn==0
+    !  Call searchdim(4,sll,nscale,0.,latlon,lldim,grid,ctest,rlld,sibdim)
+    !  Call scaleconvert(nscale,tmp,lldim,sll,sibsize)
+    !  If (Any(lldim(:).EQ.1)) lldim=0
       
       latlon(1)=sll(1,1)
       latlon(2)=sll(2,2)
 
-      Write(6,*) 'mod latlon   = ',latlon
-      Write(6,*) 'mod lldim    = ',lldim
+    !  Write(6,*) 'mod latlon   = ',latlon
+    !  Write(6,*) 'mod lldim    = ',lldim
 
       If ((lldim(1).GT.0).AND.(lldim(2).GT.0)) then
 
@@ -510,6 +522,12 @@ End If
 
 Deallocate(sermask)
 
+if ( any(countn==0) ) then
+  write(6,*) "ERROR: Unassigned grid points"
+  call finishbanner
+  stop -1
+end if
+
 dataout=dataout/Real(countn)
 
 select case(datatype)
@@ -534,7 +552,7 @@ end select
 Write(6,*) "Task complete"
 
 Return
-End
+End subroutine getdata
 
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -740,19 +758,20 @@ use netcdf_m
 
 Implicit None
 
+integer, intent(in) :: ncid, varid
 Integer, dimension(2), intent(in) :: sibdim
+Integer, dimension(sibdim(1),sibdim(2)), intent(out) :: countn
+Integer ilat,ilon,lci,lcj,nface
+integer ierr
 Real, dimension(sibdim(1),sibdim(2)), intent(out) :: coverout
 Real aglon,aglat,alci,alcj
 Real callon,callat
-Integer, dimension(sibdim(1),sibdim(2)), intent(out) :: countn
 Real, dimension(21600) :: databuffer
-Integer ilat,ilon,lci,lcj,nface
-integer ierr
-integer, intent(in) :: ncid, varid
+real(kind=8), dimension(sibdim(1),sibdim(2)) :: coversum
 logical, intent(in) :: ncfile
 character(len=*), intent(in) :: bathdatafile
 
-coverout=0
+coversum=0._8
 countn=0
 
 Write(6,*) "Read ETOPO data (stream)"
@@ -781,11 +800,13 @@ Do ilat=1,10800
     lcj = nint(alcj)
     lcj = lcj+nface*sibdim(1)
     
-    coverout(lci,lcj)=coverout(lci,lcj)+databuffer(ilon)
+    coversum(lci,lcj)=coversum(lci,lcj)+real(databuffer(ilon),8)
     countn(lci,lcj)=countn(lci,lcj)+1
     
   End Do
 End Do
+
+coverout(:,:) = real(coversum(:,:))
 
 Return
 End
@@ -892,10 +913,10 @@ Do ilat=1,21600
   ! Read data
   databuffer(:) = 0
   do idom = 1,maxidom
-    posx_beg = 1 + nint( (domll(idom,1)+180.)/360.*real(43200-1) )
-    posx_end = 1 + nint( (domll(idom,2)+180.)/360.*real(43200-1) )  
-    rlat = 90. - 180.*real(ilat-1)/real(21600-1)
-    recpos_local = 1 + nint( (rlat-domll(idom,4))/(domll(idom,3)-domll(idom,4))*real(domsize(idom,2)-1) )
+    posx_beg = nint( (domll(idom,1)+180.)*(43200./360.) + 0.5001 )
+    posx_end = nint( (domll(idom,2)+180.)*(43200./360.) - 0.5001 )
+    rlat = 90. + (real(ilat)-0.5)*(-180./21600.)
+    recpos_local = nint( 0.5 + (rlat-domll(idom,4))*(real(domsize(idom,2))/(domll(idom,3)-domll(idom,4))) )
     if ( recpos_local>=1 .and. recpos_local<=domsize(idom,2) ) then
       if ( ncfile(idom) ) then
         ierr = nf90_get_var(ncid(idom),varid(idom),dataread(posx_beg:posx_end), &
@@ -994,7 +1015,7 @@ Subroutine scaleconvert(nscale,subsec,lldim,sll,sibsize)
 Implicit None
 
 Integer, intent(out) :: subsec
-Integer, intent(in) :: nscale,sibsize
+Integer, intent(in) :: nscale, sibsize
 Integer, dimension(1:2), intent(out) :: lldim
 Real, dimension(1:2,1:2), intent(in) :: sll
 Integer i,j
@@ -1025,7 +1046,7 @@ If ((lldim(1).LT.1).OR.(lldim(2).LT.1)) Then
 End If
 
 Return
-End
+End subroutine scaleconvert
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! This subroutine adjusts the latlon array for a specified subsection
@@ -1300,7 +1321,7 @@ Call searchdim(mode,sll,nscale,tscale,latlon,llstore,grid,maskn,rlld,sibdim)
 Call scaleconvert(nscale,subsec,llstore,sll,sibsize)
 
 Return
-End
+End subroutine findsmallscale
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 ! This function finds the nearest factor of an integer
@@ -1329,5 +1350,23 @@ End Do
 findfact=z
 
 Return
-End
+End function findfact
 
+subroutine check_err(ncstatus,txt)
+
+use netcdf_m
+
+implicit none
+
+integer, intent(in) :: ncstatus
+character(len=*), intent(in) :: txt
+
+if ( ncstatus/=nf90_noerr ) then
+  write(6,*) txt
+  write(6,*) nf90_strerror(ncstatus)
+  call finishbanner
+  stop -1
+end if
+
+return
+end subroutine check_err

@@ -241,7 +241,7 @@ character(len=*), dimension(1:nopts,1:2), intent(in) :: options
 character(len=*), dimension(1:4), intent(in) :: fname
 character(len=80), dimension(1:3) :: outputdesc
 character(len=1024) returnoption,csize
-character(len=45) header
+character(len=47) header
 character(len=10) formout
 character(len=5) :: bathmode
 logical, intent(in) :: fastocn, bathfilt
@@ -281,7 +281,7 @@ call getdata(ocndata,lonlat,gridout,rlld,sibdim,sibsize,fastocn,binlimit,fname(3
 
 ! Calculate depth
 where ( lsdata<0.5 )
-  depth = max(topdata/9.8-ocndata, 1.)
+  depth = max(topdata/9.80616-ocndata, 1.)
 elsewhere
   depth = 0.
 end where
@@ -336,111 +336,6 @@ if (bathfilt) then
     end do
   end do    
 
-  ! Calculate original volume
-  vol_old = 0.
-  do j = 1,sibdim(2)
-    do i = 1,sibdim(1)
-      if ( depth(i,j)>0.01 ) then  
-        vol_old = vol_old + depth(i,j)*gridout(i,j)
-      end if  
-    end do
-  end do
-  
-  ! Martinho and Batteen (2006)
-  rmax = 1.
-  filter_count = 0
-  do while ( rmax>rtest )
-      
-    rmax = 0.  
-    
-    ! N direction
-    dum = depth
-    do j = 1,sibdim(2)
-      do i = 1,sibdim(1)
-        if ( dum(i,j)>0.01 ) then  
-          iny=(in(i,j)-1)/sibdim(1)+1
-          inx=in(i,j)-(iny-1)*sibdim(1)
-          if ( dum(inx,iny)>0.01 ) then
-            lmax = (dum(i,j)-dum(inx,iny))/(dum(inx,iny)+dum(i,j))
-            rmax = max( rmax, lmax )
-            if ( lmax>rtest ) then
-              depth(inx,iny) = max((1.-rtest*0.99)/(1.+rtest*0.99)*dum(i,j), 1.)
-            end if
-          end if
-        end if
-      end do
-    end do  
-
-    ! E direction
-    dum = depth
-    do j = 1,sibdim(2)
-      do i = 1,sibdim(1)
-        if ( dum(i,j)>0.01 ) then  
-          iey=(ie(i,j)-1)/sibdim(1)+1
-          iex=ie(i,j)-(iey-1)*sibdim(1)
-          if ( dum(iex,iey)>0.01 ) then
-            lmax = (dum(i,j)-dum(iex,iey))/(dum(iex,iey)+dum(i,j))
-            rmax = max( rmax, lmax )
-            if ( lmax>rtest ) then
-              depth(iex,iey) = max((1.-rtest*0.99)/(1.+rtest*0.99)*dum(i,j), 1.)
-            end if
-          end if
-        end if
-      end do
-    end do  
-    
-    ! S direction
-    dum = depth
-    do j = 1,sibdim(2)
-      do i = 1,sibdim(1)
-        if ( dum(i,j)>0.01 ) then  
-          isy=(is(i,j)-1)/sibdim(1)+1
-          isx=is(i,j)-(isy-1)*sibdim(1)
-          if ( dum(isx,isy)>0.01 ) then
-            lmax = (dum(i,j)-dum(isx,isy))/(dum(isx,isy)+dum(i,j))
-            rmax = max( rmax, lmax )
-            if ( lmax>rtest ) then
-              depth(isx,isy) = max((1.-rtest*0.99)/(1.+rtest*0.99)*dum(i,j), 1.)
-            end if
-          end if
-        end if
-      end do
-    end do  
- 
-    ! W direction
-    dum = depth
-    do j = 1,sibdim(2)
-      do i = 1,sibdim(1)
-        if ( dum(i,j)>0.01 ) then  
-          iwy=(iw(i,j)-1)/sibdim(1)+1
-          iwx=iw(i,j)-(iwy-1)*sibdim(1)
-          if ( dum(iwx,iwy)>0.01 ) then
-            lmax = (dum(i,j)-dum(iwx,iwy))/(dum(iwx,iwy)+dum(i,j))
-            rmax = max( rmax, lmax )
-            if ( lmax>rtest ) then
-              depth(iwx,iwy) = max((1.-rtest*0.99)/(1.+rtest*0.99)*dum(i,j), 1.)
-            end if
-          end if
-        end if
-      end do
-    end do
-    
-    filter_count = filter_count + 1
-    write(6,*) "rmax,filter_count = ",rmax,filter_count
-
-  end do
-  
-  ! update volume
-  vol_new = 0.
-  do j = 1,sibdim(2)
-    do i = 1,sibdim(1)
-      if ( depth(i,j)>0.01 ) then  
-        vol_new = vol_new + depth(i,j)*gridout(i,j)
-      end if  
-    end do
-  end do
-  write(6,*) "vol_old,vol_new,ratio ",vol_old,vol_new,vol_old/vol_new
-  
   do j = 1,sibdim(2)
     do i = 1,sibdim(1)
       if ( depth(i,j)>0.01 ) then  

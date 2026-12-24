@@ -1,6 +1,6 @@
 ! Conformal Cubic Atmospheric Model
     
-! Copyright 2015 Commonwealth Scientific Industrial Research Organisation (CSIRO)
+! Copyright 2015-2026 Commonwealth Scientific Industrial Research Organisation (CSIRO)
     
 ! This file is part of the Conformal Cubic Atmospheric Model (CCAM)
 !
@@ -56,12 +56,14 @@ Real, dimension(1:2), intent(in) :: lonlat
 Real, intent(in) :: schmidtin
 Real, intent(out) :: dst
 Real, parameter :: pi = 3.1415926536
+real xout, yout
 Real(kind=rx), parameter :: erad = 6.37122e6
 Integer i,j,n
 Integer, parameter :: diag = 0
 Integer, parameter :: id = 13
 Integer, parameter :: jd = 63
 Integer, parameter :: ntang = 2
+integer nf
 
 schmidt=schmidtin      
 rlong0=lonlat(1)
@@ -100,6 +102,9 @@ dst=ds
 deallocate(em,rlat,rlong,x,y,z)
 deallocate(i_n,i_s,i_w,i_e)
 
+! just to initialise variables in latltoij
+call lltoijmod ( 0., 0., xout, yout, nf )
+
 Return
 End subroutine ccgetgrid
 
@@ -120,12 +125,14 @@ Real, dimension(1:2), intent(in) :: lonlat
 Real, intent(in) :: schmidtin
 Real, intent(out) :: dst
 Real, parameter :: pi = 3.1415926536
+real xout, yout
 Real(kind=rx), parameter :: erad = 6.37122e6
 Integer i,j,n
 Integer, parameter :: diag = 0
 Integer, parameter :: id = 13
 Integer, parameter :: jd = 63
 Integer, parameter :: ntang = 2
+integer nf
 
 schmidt=schmidtin      
 rlong0=lonlat(1)
@@ -173,6 +180,9 @@ dst=ds
 deallocate(em,rlat,rlong,x,y,z)
 deallocate(i_n,i_s,i_w,i_e)
 
+! just to initialise variables in latltoij
+call lltoijmod ( 0., 0., xout, yout, nf )
+
 Return
 End subroutine getcc
 
@@ -192,6 +202,7 @@ Real, dimension(1:2), intent(in) :: lonlat
 Real, intent(in) :: schmidtin
 Real, intent(out) :: dst
 Real, parameter :: pi = 3.1415926536
+real xout, yout
 Real(kind=rx), parameter :: erad = 6.37122e6
 integer, dimension(1:ecodim(1),1:ecodim(2)), intent(out) :: in,ie,is,iw
 Integer i,j,n
@@ -199,6 +210,7 @@ Integer, parameter :: diag = 0
 Integer, parameter :: id = 13
 Integer, parameter :: jd = 63
 Integer, parameter :: ntang = 2
+integer nf
 
 schmidt=schmidtin      
 rlong0=lonlat(1)
@@ -240,6 +252,9 @@ dst=ds
 
 deallocate(em,rlat,rlong,x,y,z)
 deallocate(i_n,i_s,i_w,i_e)
+
+! just to initialise variables in latltoij
+call lltoijmod ( 0., 0., xout, yout, nf )
 
 Return
 End subroutine cgg2
